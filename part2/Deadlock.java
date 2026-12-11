@@ -28,12 +28,47 @@ public class Deadlock {
             this.name = name;
             this.balance = balance;
         }
+
+        int compare(Account epsilon) {
+            String[] arr = {this.name, epsilon.name};
+            int minLength = Math.min(arr[0].length(), arr[1].length());
+
+            for (int i = 0; i < minLength; i++) {
+                int value = Character.compare(arr[0].charAt(i), arr[1].charAt(i));
+                if (value == 0) {
+                    continue;
+                } else if (value < 0) {
+                    return -1;
+                } else {
+                    return 1;
+                }
+            }
+
+            throw new IllegalArgumentException("Incorrect name");
+        }
     }
 
     static void transfer(Account from, Account to, int amount) {
-        synchronized (from.lock) {
-            sleep(100);                 // работа, ради которой держим первый монитор
-            synchronized (to.lock) {
+        int v = from.compare(to);
+        Account start = null;
+        Account end = null;
+        switch (v) {
+            case -1:
+                start = from;
+                end = to;
+                break;
+            case 1:
+                start = to;
+                end = from;
+                break;
+            case 0:
+                return;
+        }
+
+        synchronized (start.lock) {
+            sleep(100); // работа, ради которой держим первый монитор
+
+            synchronized (end.lock) {
                 from.balance -= amount;
                 to.balance += amount;
             }
