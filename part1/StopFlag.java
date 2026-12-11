@@ -11,7 +11,7 @@ public class StopFlag {
     static final long WORK_MS = 1000;
     static final long JOIN_MS = 2000;
 
-    static boolean stop;
+    static volatile boolean stop;
 
     public static void main(String[] args) throws Exception {
         Thread worker = new Thread(() -> {

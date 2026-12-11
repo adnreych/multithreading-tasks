@@ -15,10 +15,8 @@ public class LostUpdate {
     static int count;
 
     /** Прибавление единицы. Внутри то же окно, что и у count++. */
-    static void bump() {
-        int value = count;      // чтение
-        Thread.yield();         // окно между чтением и записью
-        count = value + 1;      // запись
+    static synchronized void bump() {
+        count = count + 1;
     }
 
     public static void main(String[] args) throws Exception {
