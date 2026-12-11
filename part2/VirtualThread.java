@@ -2,6 +2,9 @@ package part2;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -45,19 +48,19 @@ public class VirtualThread {
         FakeDb db = new FakeDb();
         long start = System.nanoTime();
 
-        List<Thread> threads = new ArrayList<>();
+        ExecutorService service = Executors.newFixedThreadPool(4, Thread.ofVirtual().name("order-", 0).factory());
+
         for (int i = 0; i < CALLS; i++) {
-            threads.add(Thread.ofVirtual().name("order-" + i).start(() -> {
+            service.execute(() -> {
                 try {
                     db.call();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
-            }));
+            });
         }
-        for (Thread t : threads) {
-            t.join();
-        }
+
+        service.close();
 
         long ms = (System.nanoTime() - start) / 1_000_000;
         int violations = Math.max(0, db.peak.get() - LIMIT);

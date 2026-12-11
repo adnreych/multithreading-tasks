@@ -1,5 +1,6 @@
 package part2;
 
+import java.rmi.server.ExportException;
 import java.util.concurrent.*;
 
 /**
@@ -26,10 +27,9 @@ public class PoolStarvation {
     static boolean nested() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(1);
         try {
-            Future<Integer> outer = pool.submit(() -> {
-                Future<Integer> inner = pool.submit(() -> 42);
-                return inner.get() + 1;         // ждём задачу из того же пула
-            });
+            Future<Integer> outer = CompletableFuture.supplyAsync(() -> 42)
+                    .thenApplyAsync(value -> value + 1);
+
             try {
                 int result = outer.get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 System.out.println("результат: " + result);
@@ -50,11 +50,13 @@ public class PoolStarvation {
         try {
             pool.submit(() -> {
                 throw new IllegalStateException("сломалось");
-            });                                  // Future никто не читает
+            }).get();                                  // Future никто не читает
             pool.shutdown();
             pool.awaitTermination(TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            System.out.println("исключение подзадачи никто не прочитал: в консоли тишина");
             return false;
+        } catch (Exception e) {
+            System.out.println("поймали");
+            return true;
         } finally {
             pool.shutdownNow();
         }

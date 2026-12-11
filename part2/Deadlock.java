@@ -4,6 +4,7 @@ import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  *
@@ -31,13 +32,24 @@ public class Deadlock {
     }
 
     static void transfer(Account from, Account to, int amount) {
-        synchronized (from.lock) {
-            sleep(100);                 // работа, ради которой держим первый монитор
+        if (from.name.compareTo(to.name) > 0) {
+            synchronized (from.lock) {
+                sleep(100);                 // работа, ради которой держим первый монитор
+                synchronized (to.lock) {
+                    from.balance -= amount;
+                    to.balance += amount;
+                }
+            }
+        } else {
             synchronized (to.lock) {
-                from.balance -= amount;
-                to.balance += amount;
+                sleep(100);                 // работа, ради которой держим первый монитор
+                synchronized (from.lock) {
+                    from.balance -= amount;
+                    to.balance += amount;
+                }
             }
         }
+
     }
 
     static void sleep(long ms) {
