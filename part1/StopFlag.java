@@ -1,3 +1,5 @@
+package part1;
+
 /**
  *
  * ЗАДАНИЕ. Поток должен остановиться, когда main выставляет флаг.
@@ -11,7 +13,7 @@ public class StopFlag {
     static final long WORK_MS = 1000;
     static final long JOIN_MS = 2000;
 
-    static boolean stop;
+    volatile static boolean stop;
 
     public static void main(String[] args) throws Exception {
         Thread worker = new Thread(() -> {
