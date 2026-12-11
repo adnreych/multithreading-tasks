@@ -18,45 +18,43 @@ public class PoolStarvation {
     static final int TIMEOUT_MS = 2000;
 
     public static void main(String[] args) throws Exception {
+        System.out.println("A5. Пул, который сам себя ждёт");
+
         boolean nestedOk = nested();
         boolean lostOk = lostException();
         System.out.println(nestedOk && lostOk ? "ИТОГ: OK" : "ИТОГ: ПРОВАЛ");
     }
 
+    /** Внешняя задача считает подзадачу сама, а не ждёт её из того же пула. */
     static boolean nested() throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(1);
-        try {
+        try (ExecutorService pool = Executors.newFixedThreadPool(1)) {
             Future<Integer> outer = pool.submit(() -> {
-                Future<Integer> inner = pool.submit(() -> 42);
-                return inner.get() + 1;         // ждём задачу из того же пула
+                int inner = 42;                 // было pool.submit(() -> 42).get()
+                return inner + 1;
             });
             try {
                 int result = outer.get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 System.out.println("результат: " + result);
                 return result == 43;
             } catch (TimeoutException e) {
-                System.out.println("задача не завершилась за " + TIMEOUT_MS + " мс:"
-                        + " единственный поток пула ждёт подзадачу, которую сам же должен выполнить");
+                System.out.println("задача не завершилась за " + TIMEOUT_MS + " мс");
                 outer.cancel(true);
                 return false;
             }
-        } finally {
-            pool.shutdownNow();
         }
     }
 
+    /** Исключение задачи вычитывается из Future и печатается с причиной. */
     static boolean lostException() throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(1);
-        try {
-            pool.submit(() -> {
+        try (ExecutorService pool = Executors.newFixedThreadPool(1)) {
+            Future<?> f = pool.submit(() -> {
                 throw new IllegalStateException("сломалось");
-            });                                  // Future никто не читает
-            pool.shutdown();
-            pool.awaitTermination(TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            System.out.println("исключение подзадачи никто не прочитал: в консоли тишина");
-            return false;
-        } finally {
-            pool.shutdownNow();
+            });
+            f.get();                             // единственное место, где видно причину
+            return true;
+        } catch (ExecutionException e) {
+            System.out.println("причина: " + e.getCause());
+            return true;
         }
     }
 }
