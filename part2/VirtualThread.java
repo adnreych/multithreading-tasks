@@ -2,6 +2,7 @@ package part2;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -25,16 +26,22 @@ public class VirtualThread {
         final AtomicInteger current = new AtomicInteger();
         final AtomicInteger peak = new AtomicInteger();
         final AtomicInteger done = new AtomicInteger();
+		final Semaphore semaphore = new Semaphore(LIMIT);
 
         void call() throws InterruptedException {
-            int now = current.incrementAndGet();
-            peak.accumulateAndGet(now, Math::max);
-            try {
-                Thread.sleep(LATENCY_MS);
-            } finally {
-                current.decrementAndGet();
-                done.incrementAndGet();
-            }
+            semaphore.acquire();
+			try {
+				int now = current.incrementAndGet();
+				peak.accumulateAndGet(now, Math::max);
+				try {
+					Thread.sleep(LATENCY_MS);
+				} finally {
+					current.decrementAndGet();
+				}
+			} finally {
+				semaphore.release();
+			}
+			done.incrementAndGet();
         }
     }
 

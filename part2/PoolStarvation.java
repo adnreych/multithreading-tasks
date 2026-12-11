@@ -24,7 +24,7 @@ public class PoolStarvation {
     }
 
     static boolean nested() throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(1);
+        ForkJoinPool pool = new ForkJoinPool(1);
         try {
             Future<Integer> outer = pool.submit(() -> {
                 Future<Integer> inner = pool.submit(() -> 42);
@@ -48,13 +48,20 @@ public class PoolStarvation {
     static boolean lostException() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(1);
         try {
-            pool.submit(() -> {
+			Future<?> f = pool.submit(() -> {
                 throw new IllegalStateException("сломалось");
             });                                  // Future никто не читает
             pool.shutdown();
             pool.awaitTermination(TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            System.out.println("исключение подзадачи никто не прочитал: в консоли тишина");
-            return false;
+            try {
+				f.get();
+				return false;
+			} catch (ExecutionException e) {
+                Throwable cause = e.getCause();
+                System.out.println("причина: " + cause);
+                return cause instanceof IllegalStateException
+                        && "сломалось".equals(cause.getMessage());
+			}
         } finally {
             pool.shutdownNow();
         }

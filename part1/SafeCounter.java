@@ -41,8 +41,9 @@ public class SafeCounter {
 
         @Override
         public void inc() {
-            // TODO 1: прибавьте единицу под монитором.
-            throw new UnsupportedOperationException("SyncCounter.inc ещё не реализован");
+            synchronized (lock) {
+                value++;
+            }
         }
 
         @Override
@@ -60,7 +61,7 @@ public class SafeCounter {
         @Override
         public void inc() {
             // TODO 2: атомарное прибавление.
-            throw new UnsupportedOperationException("AtomicCounter.inc ещё не реализован");
+            value.incrementAndGet();
         }
 
         @Override
@@ -76,7 +77,7 @@ public class SafeCounter {
         @Override
         public void inc() {
             // TODO 3: прибавление через LongAdder.
-            throw new UnsupportedOperationException("AdderCounter.inc ещё не реализован");
+            value.increment();
         }
 
         @Override
